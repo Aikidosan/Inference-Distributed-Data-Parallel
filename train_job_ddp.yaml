@@ -3,18 +3,18 @@ name: nebius-ddp-training
 workdir: .
 
 resources:
-  infra: <PUT_YOUR_CLUSTER_NAME_HERE>
+  infra: k8s/nebius-mk8s-ariel-mitiushkin-ddp-cluster-e00n8vwbh7e1cfkcsm
   accelerators: "H100:1"
   memory: "60+"
-  image_id: <PUT_YOUR_IMAGE_ID_HERE>
+  image_id: docker:cr.eu-north1.nebius.cloud/e00whccewnz4sg9z8w/nebius-trainer:v1
 
 num_nodes: 1
 
 envs:
   TRAIN_SCRIPT: "train.py"
   BLOCK_SIZE: "512"
-  PER_DEVICE_TRAIN_BATCH_SIZE: "1"
-  PER_DEVICE_EVAL_BATCH_SIZE: "1"
+  PER_DEVICE_TRAIN_BATCH_SIZE: "16"
+  PER_DEVICE_EVAL_BATCH_SIZE: "16"
   GRADIENT_ACCUMULATION_STEPS: "1"
   DATALOADER_NUM_WORKERS: "8"
   TOKENIZERS_PARALLELISM: "false"
