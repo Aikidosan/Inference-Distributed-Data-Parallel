@@ -223,15 +223,14 @@ Target: `<your-name>-ddp-final/` (or flat layout)
 - [x] ~~No live mk8s cluster/node group~~ — created, used for both runs, and
       **fully torn down**: node group deleted (confirmed empty via
       `node-group list`), cluster deleted (`status: OK`). **H100 billing has
-      stopped.** Only `ariel-mitiushkin-registry` (image storage, negligible
-      cost) is still around in `tlv-pe-hw3` — left alive in case the image
-      needs re-pulling; delete via `nebius registry delete --id
-      registry-e00whccewnz4sg9z8w` (after its image artifacts) if not needed.
-- [ ] **Orphaned in personal tenant:** registry `registry-e00y9hpap19yq3mmnt`
-      (`nebius-trainer-registry`, project `project-e00zf77jpr00p8gvzzrwpc`)
-      still holds ~9GB of image data — cluster/node-group/SA/group there are
-      already deleted, this is storage-cost-only cleanup, low priority. Can
-      be removed via Nebius Console if desired.
+      stopped.**
+- [x] ~~Registry storage cleanup~~ — **DONE.** Both `ariel-mitiushkin-registry`
+      (`tlv-pe-hw3`) and the orphaned `nebius-trainer-registry` (personal
+      tenant) had their image artifacts (index + 2 manifests each — index had
+      to be deleted first, it's the parent referencing the two manifests, or
+      delete fails with `FailedPrecondition: resources depend on the
+      artifact`) and then the registries themselves fully deleted. **No
+      storage billing remains either.**
 
 **All commands for this project from now on must run via `wsl -d Ubuntu -- bash -lc '...'`**
 (single-quoted, so WSL's bash — not the outer Windows shell — expands `$HOME`/`$PATH`),
@@ -279,4 +278,26 @@ CLI + sky CLI both live outside the default non-login-shell PATH).
   captured — H100 billing has stopped. All submission deliverables are now
   present: `mk8s-ng-config.json`, `report.md`, `logs/1gpu_log.txt`,
   `logs/4gpu_log.txt`, `config/train_job_1gpu.yaml`,
-  `config/train_job_4gpu.yaml`, `graphs/*.png`.
+  `config/train_job_4gpu.yaml`, `graphs/*.png`. Committed and pushed to
+  GitHub (`Aikidosan/Inference-Distributed-Data-Parallel`, commit `8abecce`).
+- 2026-07-25 — **Full Nebius-side cleanup at user request.** Swept both
+  projects (`tlv-pe-hw3` and the personal-tenant `default-project-eu-north1`)
+  for anything still billable: clusters, node groups, compute instances,
+  disks, static/floating IPs, and registries. Clusters/node groups were
+  already gone from the earlier teardown; instances, disks, and static IPs
+  came back completely empty in both projects (confirming the mk8s
+  node-group deletion had already released its ephemeral VMs, boot disks,
+  and public IPs cleanly — nothing orphaned there). The two remaining
+  registries (`ariel-mitiushkin-registry` in `tlv-pe-hw3`, and the orphaned
+  `nebius-trainer-registry` in the personal tenant) still held their pushed
+  image layers (~9GB each, storage-cost only). Deleted all image artifacts
+  in both — each registry had 3 artifacts: an OCI image index (tagged `v1`,
+  the parent) plus two manifests; the index had to be deleted *first* or
+  `registry image delete` fails with `FailedPrecondition: resources depend
+  on the artifact` — then deleted both registries themselves. Also checked
+  `nebius applications list` or equivalent AI-Services deployments — none
+  were ever created this session (only the local, non-billed SkyPilot API
+  server was used). **Result: zero billable Nebius resources remain in
+  either project.** Left-over IAM objects (`ariel-mitiushkin-node-sa`
+  service account, `ariel-registry-pullers` group) are free and were left
+  in place — not applicable to a "stop billing" cleanup.
